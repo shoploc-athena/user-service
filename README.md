@@ -74,6 +74,58 @@ Required environment variables (the service refuses to start without them):
 | `CITY` | City of this instance, written in every token and checked on each request. |
 | `JWT_EXPIRATION_MINUTES` | Optional, 15 by default. |
 
+## Merchant Subscription Request Validation
+
+Association agents with the `VALIDATE_MERCHANTS` permission can list and review merchant subscription requests.
+
+### List merchant requests
+
+`GET /api/users/merchant-requests?status=PENDING&page=0&size=20`
+
+**Query parameters:**
+- `status` (optional, default: `PENDING`): filter by status — `PENDING`, `ACCEPTED`, or `REFUSED`
+- `page` (optional, default: 0): page number (0-indexed)
+- `size` (optional, default: 20): items per page, capped at 50
+
+**Responses:**
+- `200`: paginated list of merchant requests (sorted by creation date, oldest first)
+- `401`: unauthorized — no valid JWT
+- `403`: forbidden — missing `VALIDATE_MERCHANTS` permission
+
+**Response fields (per request):**
+- `id`: UUID of the subscription request
+- `firstName`, `lastName`: merchant's name
+- `storeName`: name of the store
+- `storeAddress`: store address
+- `status`: current status (`PENDING`, `ACCEPTED`, `REFUSED`)
+- `createdAt`: request creation timestamp
+- `reviewedAt`: review timestamp (null if not yet reviewed)
+- `refusalReason`: reason for refusal if status is `REFUSED` (null otherwise)
+
+No sensitive data (email, password hash) is ever exposed.
+
+**Example:**
+```bash
+curl -H "Authorization: Bearer $TOKEN" \
+  "http://localhost:8080/api/users/merchant-requests?status=PENDING&size=20"
+```
+
+### Get merchant request detail
+
+`GET /api/users/merchant-requests/{id}`
+
+**Responses:**
+- `200`: request details (same fields as list endpoint)
+- `401`: unauthorized — no valid JWT
+- `403`: forbidden — missing `VALIDATE_MERCHANTS` permission
+- `404`: request not found
+
+**Example:**
+```bash
+curl -H "Authorization: Bearer $TOKEN" \
+  "http://localhost:8080/api/users/merchant-requests/550e8400-e29b-41d4-a716-446655440000"
+```
+
 ## First association account initialization
 
 On first startup, the service automatically creates the association admin account if the following environment variables are provided:

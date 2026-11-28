@@ -2,9 +2,13 @@ package com.shoploc.user.service;
 
 import java.util.Locale;
 import java.util.Optional;
+import java.util.UUID;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import com.shoploc.user.dto.MerchantRequestResponse;
 import com.shoploc.user.dto.MerchantSignUpRequest;
 import com.shoploc.user.dto.MerchantSignUpResponse;
 import com.shoploc.user.entity.AppUser;
@@ -59,5 +63,32 @@ public class MerchantService {
 		MerchantRequest savedRequest = merchantRequestRepository.save(merchantRequest);
 
 		return new MerchantSignUpResponse(savedRequest.getId(), savedRequest.getStatus());
+	}
+
+	@Transactional(readOnly = true)
+	public Page<MerchantRequestResponse> listMerchantRequests(MerchantRequestStatus status, Pageable pageable) {
+		return merchantRequestRepository.findByStatusOrderByCreatedAsc(status, pageable)
+			.map(this::toMerchantRequestResponse);
+	}
+
+	@Transactional(readOnly = true)
+	public MerchantRequestResponse getMerchantRequest(UUID id) {
+		return merchantRequestRepository.findById(id)
+			.map(this::toMerchantRequestResponse)
+			.orElse(null);
+	}
+
+	private MerchantRequestResponse toMerchantRequestResponse(MerchantRequest request) {
+		return new MerchantRequestResponse(
+			request.getId(),
+			request.getUser().getFirstName(),
+			request.getUser().getLastName(),
+			request.getStoreName(),
+			request.getStoreAddress(),
+			request.getStatus(),
+			request.getCreatedAt(),
+			request.getReviewedAt(),
+			request.getRefusalReason()
+		);
 	}
 }
