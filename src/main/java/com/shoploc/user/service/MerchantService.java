@@ -67,7 +67,7 @@ public class MerchantService {
 
 	@Transactional(readOnly = true)
 	public Page<MerchantRequestResponse> listMerchantRequests(MerchantRequestStatus status, Pageable pageable) {
-		return merchantRequestRepository.findByStatusOrderByCreatedAsc(status, pageable)
+		return merchantRequestRepository.findByStatusOrderByCreatedAtAsc(status, pageable)
 			.map(this::toMerchantRequestResponse);
 	}
 

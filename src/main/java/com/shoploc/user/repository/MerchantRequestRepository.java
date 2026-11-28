@@ -14,5 +14,5 @@ import com.shoploc.user.entity.MerchantRequestStatus;
 public interface MerchantRequestRepository extends JpaRepository<MerchantRequest, UUID> {
     Optional<MerchantRequest> findFirstByUser_IdOrderByCreatedAtDesc(UUID userId);
     Optional<MerchantRequest> findByUser(AppUser user);
-    Page<MerchantRequest> findByStatusOrderByCreatedAsc(MerchantRequestStatus status, Pageable pageable);
+    Page<MerchantRequest> findByStatusOrderByCreatedAtAsc(MerchantRequestStatus status, Pageable pageable);
 }
