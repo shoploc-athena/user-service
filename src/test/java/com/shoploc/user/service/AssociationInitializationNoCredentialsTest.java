@@ -10,7 +10,6 @@ import org.springframework.test.context.TestPropertySource;
 import org.springframework.transaction.annotation.Transactional;
 import com.shoploc.user.entity.UserRole;
 import com.shoploc.user.repository.AppUserRepository;
-import com.shoploc.user.repository.UserPermissionRepository;
 import com.shoploc.user.testcontainers.TestcontainersConfiguration;
 
 @SpringBootTest
@@ -25,8 +24,7 @@ class AssociationInitializationNoCredentialsTest {
 	@Autowired
 	private AppUserRepository appUserRepository;
 
-	@Autowired
-	private UserPermissionRepository userPermissionRepository;
+	
 
 	@Autowired
 	private AssociationInitializationService service;
