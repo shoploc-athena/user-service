@@ -5,11 +5,10 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
-import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -53,7 +52,7 @@ public class UserController {
 	}
 
 	@GetMapping("/merchant-requests")
-	@PreAuthorize("hasAuthority('PERM_VALIDATE_MERCHANTS')")
+	@SecurityRequirement(name = "bearerAuth")
 	@Operation(summary = "List merchant subscription requests", description = "Retrieve paginated list of merchant requests filtered by status (default: PENDING), sorted by creation date ascending (oldest first). Size limited to 50.")
 	@ApiResponses(value = {
 		@ApiResponse(responseCode = "200", description = "List retrieved successfully", content = @Content(schema = @Schema(implementation = Page.class))),
@@ -62,16 +61,18 @@ public class UserController {
 	})
 	public ResponseEntity<Page<MerchantRequestResponse>> listMerchantRequests(
 		@RequestParam(defaultValue = "PENDING") MerchantRequestStatus status,
-		@PageableDefault(size = 20, page = 0, sort = "createdAt", direction = Sort.Direction.ASC) Pageable pageable) {
-		if (pageable.getPageSize() > 50) {
-			pageable = PageRequest.of(pageable.getPageNumber(), 50, pageable.getSort());
+		@RequestParam(defaultValue = "0") int page,
+		@RequestParam(defaultValue = "20") int size) {
+		if (size > 50) {
+			size = 50;
 		}
+		Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.ASC, "createdAt"));
 		Page<MerchantRequestResponse> requests = merchantService.listMerchantRequests(status, pageable);
 		return ResponseEntity.ok(requests);
 	}
 
 	@GetMapping("/merchant-requests/{id}")
-	@PreAuthorize("hasAuthority('PERM_VALIDATE_MERCHANTS')")
+	@SecurityRequirement(name = "bearerAuth")
 	@Operation(summary = "Get merchant subscription request detail", description = "Retrieve details of a specific merchant subscription request by ID.")
 	@ApiResponses(value = {
 		@ApiResponse(responseCode = "200", description = "Request found", content = @Content(schema = @Schema(implementation = MerchantRequestResponse.class))),
