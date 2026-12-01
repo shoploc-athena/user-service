@@ -17,6 +17,7 @@ import com.shoploc.user.entity.MerchantRequestStatus;
 import com.shoploc.user.entity.UserRole;
 import com.shoploc.user.entity.UserStatus;
 import com.shoploc.user.exception.EmailAlreadyExistsException;
+import com.shoploc.user.exception.MerchantRequestNotFoundException;
 import com.shoploc.user.repository.AppUserRepository;
 import com.shoploc.user.repository.MerchantRequestRepository;
 
@@ -75,6 +76,6 @@ public class MerchantService {
 	public MerchantRequestSummary getMerchantRequest(UUID id) {
 		return merchantRequestRepository.findById(id)
 			.map(MerchantRequestSummary::from)
-			.orElse(null);
+			.orElseThrow(() -> new MerchantRequestNotFoundException(id));
 	}
 }

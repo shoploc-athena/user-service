@@ -66,8 +66,8 @@ class MerchantRequestControllerIntegrationTest {
 			.apply(SecurityMockMvcConfigurers.springSecurity())
 			.build();
 
-		appUserRepository.deleteAll();
 		merchantRequestRepository.deleteAll();
+		appUserRepository.deleteAll();
 
 		agentWithPermission = new AppUser();
 		agentWithPermission.setEmail("agent@test.com");

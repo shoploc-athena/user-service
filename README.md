@@ -91,13 +91,13 @@ Only users with the `VALIDATE_MERCHANTS` permission can use these routes (JWT in
 `GET /api/users/merchant-requests?status=PENDING&page=0&size=20`
 
 **Query parameters:**
-- `status` (optional, default: `PENDING`): filter by status — `PENDING`, `ACCEPTED`, or `REFUSED`
-- `page` (optional, default: 0): page number (0-indexed)
-- `size` (optional, default: 20): items per page, capped at 50
+- `status` (optional, default: `PENDING`): filter by status — `PENDING`, `ACCEPTED`, or `REFUSED`. Invalid values return 400.
+- `page` (optional, default: 0): page number (0-indexed). Negative values are clamped to 0; large values are capped to prevent overflow.
+- `size` (optional, default: 20): items per page. Values < 1 are clamped to 1, values > 50 are capped to 50.
 
 **Responses:**
 - `200`: paginated list of merchant requests (sorted by creation date, oldest first)
-- `400`: bad request — invalid pagination parameters
+- `400`: bad request — invalid `status` or non-numeric pagination parameters
 - `401`: unauthorized — no valid JWT
 - `403`: forbidden — missing `VALIDATE_MERCHANTS` permission
 
