@@ -21,7 +21,7 @@ import com.shoploc.user.dto.MerchantSignUpRequest;
 import com.shoploc.user.entity.AppUser;
 import com.shoploc.user.entity.MerchantRequest;
 import com.shoploc.user.entity.MerchantRequestStatus;
-import com.shoploc.user.entity.UserPermission;
+import com.shoploc.user.entity.PermissionType;
 import com.shoploc.user.entity.UserRole;
 import com.shoploc.user.entity.UserStatus;
 import com.shoploc.user.repository.AppUserRepository;
@@ -71,19 +71,19 @@ class MerchantRequestControllerIntegrationTest {
 		agentWithPermission.setPasswordHash("hashed");
 		agentWithPermission.setFirstName("Agent");
 		agentWithPermission.setLastName("Valid");
-		agentWithPermission.setRole(UserRole.ASSOCIATION_AGENT);
+		agentWithPermission.setRole(UserRole.ASSOCIATION);
 		agentWithPermission.setStatus(UserStatus.ACTIVE);
 		agentWithPermission.setEmailVerified(true);
 		agentWithPermission = appUserRepository.save(agentWithPermission);
 		agentTokenWithPermission = jwtService.createToken(agentWithPermission,
-			List.of(UserPermission.PERM_VALIDATE_MERCHANTS.name())).accessToken();
+			List.of(PermissionType.VALIDATE_MERCHANTS.name())).accessToken();
 
 		AppUser agentWithoutPermission = new AppUser();
 		agentWithoutPermission.setEmail("agent-no-perm@test.com");
 		agentWithoutPermission.setPasswordHash("hashed");
 		agentWithoutPermission.setFirstName("Agent");
 		agentWithoutPermission.setLastName("NoPermission");
-		agentWithoutPermission.setRole(UserRole.ASSOCIATION_AGENT);
+		agentWithoutPermission.setRole(UserRole.ASSOCIATION);
 		agentWithoutPermission.setStatus(UserStatus.ACTIVE);
 		agentWithoutPermission.setEmailVerified(true);
 		agentWithoutPermission = appUserRepository.save(agentWithoutPermission);
@@ -254,8 +254,8 @@ class MerchantRequestControllerIntegrationTest {
 	@Test
 	void detail_returns401WhenNoToken() throws Exception {
 		UUID id = merchantRequestRepository.findByStatusOrderByCreatedAtAsc(
-			MerchantRequestStatus.PENDING, org.springframework.data.domain.PageRequest.of(0, 1)).get()
-			.map(MerchantRequest::getId).orElseThrow();
+			MerchantRequestStatus.PENDING, org.springframework.data.domain.PageRequest.of(0, 1))
+			.getContent().stream().findFirst().map(MerchantRequest::getId).orElseThrow();
 
 		mockMvc.perform(get("/api/users/merchant-requests/" + id))
 			.andExpect(status().isUnauthorized());
@@ -264,8 +264,8 @@ class MerchantRequestControllerIntegrationTest {
 	@Test
 	void detail_returns403WhenMissingPermission() throws Exception {
 		UUID id = merchantRequestRepository.findByStatusOrderByCreatedAtAsc(
-			MerchantRequestStatus.PENDING, org.springframework.data.domain.PageRequest.of(0, 1)).get()
-			.map(MerchantRequest::getId).orElseThrow();
+			MerchantRequestStatus.PENDING, org.springframework.data.domain.PageRequest.of(0, 1))
+			.getContent().stream().findFirst().map(MerchantRequest::getId).orElseThrow();
 
 		mockMvc.perform(get("/api/users/merchant-requests/" + id)
 			.header("Authorization", "Bearer " + agentTokenWithoutPermission))
@@ -284,8 +284,8 @@ class MerchantRequestControllerIntegrationTest {
 	@Test
 	void detail_returns200ForValidAgent() throws Exception {
 		UUID id = merchantRequestRepository.findByStatusOrderByCreatedAtAsc(
-			MerchantRequestStatus.PENDING, org.springframework.data.domain.PageRequest.of(0, 1)).get()
-			.map(MerchantRequest::getId).orElseThrow();
+			MerchantRequestStatus.PENDING, org.springframework.data.domain.PageRequest.of(0, 1))
+			.getContent().stream().findFirst().map(MerchantRequest::getId).orElseThrow();
 
 		mockMvc.perform(get("/api/users/merchant-requests/" + id)
 			.header("Authorization", "Bearer " + agentTokenWithPermission))
@@ -298,8 +298,8 @@ class MerchantRequestControllerIntegrationTest {
 	@Test
 	void detail_doesNotExposeEmailOrPassword() throws Exception {
 		UUID id = merchantRequestRepository.findByStatusOrderByCreatedAtAsc(
-			MerchantRequestStatus.PENDING, org.springframework.data.domain.PageRequest.of(0, 1)).get()
-			.map(MerchantRequest::getId).orElseThrow();
+			MerchantRequestStatus.PENDING, org.springframework.data.domain.PageRequest.of(0, 1))
+			.getContent().stream().findFirst().map(MerchantRequest::getId).orElseThrow();
 
 		mockMvc.perform(get("/api/users/merchant-requests/" + id)
 			.header("Authorization", "Bearer " + agentTokenWithPermission))
