@@ -4,24 +4,32 @@ Accounts, authentication and loyalty service of the ShopLoc platform.
 
 ## Status
 
-Skeleton only: the Spring Boot project builds and exposes the Actuator health endpoint. Business features will be added in later iterations.
+Registration, login (JWT) and merchant decision are implemented. Other features will be added in later iterations.
 
 ## Tech stack
 
 - Java 21
-- Spring Boot (Web, Actuator)
+- Spring Boot (Web, Security, Data JPA, Actuator)
+- PostgreSQL with Flyway migrations
 - Maven (wrapper included)
 
 ## Prerequisites
 
 - JDK 21
 - Git
+- Docker (to run the tests)
 
-## Build and test
+## Running the tests
+
+The tests run against a real, throwaway PostgreSQL (same engine as in production, `postgres:16-alpine`), started automatically with Testcontainers. No database from `docker-compose` is needed, and no in-memory database is used.
+
+**Docker must be running** before you start the tests.
 
 ```bash
 ./mvnw -B verify
 ```
+
+The PostgreSQL container is started once per test run and shared by all the tests. The Flyway migrations are applied to it, so the tests check the real schema and constraints.
 
 ## Run locally
 
