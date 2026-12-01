@@ -22,7 +22,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
-import com.shoploc.user.dto.MerchantRequestResponse;
+import com.shoploc.user.dto.MerchantRequestSummary;
 import com.shoploc.user.dto.MerchantSignUpRequest;
 import com.shoploc.user.dto.MerchantSignUpResponse;
 import com.shoploc.user.entity.MerchantRequestStatus;
@@ -56,18 +56,19 @@ public class UserController {
 	@Operation(summary = "List merchant subscription requests", description = "Retrieve paginated list of merchant requests filtered by status (default: PENDING), sorted by creation date ascending (oldest first). Size limited to 50.")
 	@ApiResponses(value = {
 		@ApiResponse(responseCode = "200", description = "List retrieved successfully", content = @Content(schema = @Schema(implementation = Page.class))),
+		@ApiResponse(responseCode = "400", description = "Bad request - invalid pagination parameters"),
 		@ApiResponse(responseCode = "401", description = "Unauthorized - no valid JWT"),
 		@ApiResponse(responseCode = "403", description = "Forbidden - missing VALIDATE_MERCHANTS permission")
 	})
-	public ResponseEntity<Page<MerchantRequestResponse>> listMerchantRequests(
+	public ResponseEntity<Page<MerchantRequestSummary>> listMerchantRequests(
 		@RequestParam(defaultValue = "PENDING") MerchantRequestStatus status,
 		@RequestParam(defaultValue = "0") int page,
 		@RequestParam(defaultValue = "20") int size) {
-		if (size > 50) {
-			size = 50;
-		}
+		page = Math.max(page, 0);
+		size = Math.max(size, 1);
+		size = Math.min(size, 50);
 		Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.ASC, "createdAt"));
-		Page<MerchantRequestResponse> requests = merchantService.listMerchantRequests(status, pageable);
+		Page<MerchantRequestSummary> requests = merchantService.listMerchantRequests(status, pageable);
 		return ResponseEntity.ok(requests);
 	}
 
@@ -75,13 +76,13 @@ public class UserController {
 	@SecurityRequirement(name = "bearerAuth")
 	@Operation(summary = "Get merchant subscription request detail", description = "Retrieve details of a specific merchant subscription request by ID.")
 	@ApiResponses(value = {
-		@ApiResponse(responseCode = "200", description = "Request found", content = @Content(schema = @Schema(implementation = MerchantRequestResponse.class))),
+		@ApiResponse(responseCode = "200", description = "Request found", content = @Content(schema = @Schema(implementation = MerchantRequestSummary.class))),
 		@ApiResponse(responseCode = "401", description = "Unauthorized - no valid JWT"),
 		@ApiResponse(responseCode = "403", description = "Forbidden - missing VALIDATE_MERCHANTS permission"),
 		@ApiResponse(responseCode = "404", description = "Request not found")
 	})
-	public ResponseEntity<MerchantRequestResponse> getMerchantRequest(@PathVariable UUID id) {
-		MerchantRequestResponse request = merchantService.getMerchantRequest(id);
+	public ResponseEntity<MerchantRequestSummary> getMerchantRequest(@PathVariable UUID id) {
+		MerchantRequestSummary request = merchantService.getMerchantRequest(id);
 		if (request == null) {
 			return ResponseEntity.notFound().build();
 		}

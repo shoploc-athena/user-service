@@ -8,7 +8,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import com.shoploc.user.dto.MerchantRequestResponse;
+import com.shoploc.user.dto.MerchantRequestSummary;
 import com.shoploc.user.dto.MerchantSignUpRequest;
 import com.shoploc.user.dto.MerchantSignUpResponse;
 import com.shoploc.user.entity.AppUser;
@@ -66,29 +66,15 @@ public class MerchantService {
 	}
 
 	@Transactional(readOnly = true)
-	public Page<MerchantRequestResponse> listMerchantRequests(MerchantRequestStatus status, Pageable pageable) {
+	public Page<MerchantRequestSummary> listMerchantRequests(MerchantRequestStatus status, Pageable pageable) {
 		return merchantRequestRepository.findByStatusOrderByCreatedAtAsc(status, pageable)
-			.map(this::toMerchantRequestResponse);
+			.map(MerchantRequestSummary::from);
 	}
 
 	@Transactional(readOnly = true)
-	public MerchantRequestResponse getMerchantRequest(UUID id) {
+	public MerchantRequestSummary getMerchantRequest(UUID id) {
 		return merchantRequestRepository.findById(id)
-			.map(this::toMerchantRequestResponse)
+			.map(MerchantRequestSummary::from)
 			.orElse(null);
-	}
-
-	private MerchantRequestResponse toMerchantRequestResponse(MerchantRequest request) {
-		return new MerchantRequestResponse(
-			request.getId(),
-			request.getUser().getFirstName(),
-			request.getUser().getLastName(),
-			request.getStoreName(),
-			request.getStoreAddress(),
-			request.getStatus(),
-			request.getCreatedAt(),
-			request.getReviewedAt(),
-			request.getRefusalReason()
-		);
 	}
 }

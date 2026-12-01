@@ -4,24 +4,32 @@ Accounts, authentication and loyalty service of the ShopLoc platform.
 
 ## Status
 
-Skeleton only: the Spring Boot project builds and exposes the Actuator health endpoint. Business features will be added in later iterations.
+Registration, login (JWT) and merchant decision are implemented. Other features will be added in later iterations.
 
 ## Tech stack
 
 - Java 21
-- Spring Boot (Web, Actuator)
+- Spring Boot (Web, Security, Data JPA, Actuator)
+- PostgreSQL with Flyway migrations
 - Maven (wrapper included)
 
 ## Prerequisites
 
 - JDK 21
 - Git
+- Docker (to run the tests)
 
-## Build and test
+## Running the tests
+
+The tests run against a real, throwaway PostgreSQL (same engine as in production, `postgres:16-alpine`), started automatically with Testcontainers. No database from `docker-compose` is needed, and no in-memory database is used.
+
+**Docker must be running** before you start the tests.
 
 ```bash
 ./mvnw -B verify
 ```
+
+The PostgreSQL container is started once per test run and shared by all the tests. The Flyway migrations are applied to it, so the tests check the real schema and constraints.
 
 ## Run locally
 
@@ -74,9 +82,9 @@ Required environment variables (the service refuses to start without them):
 | `CITY` | City of this instance, written in every token and checked on each request. |
 | `JWT_EXPIRATION_MINUTES` | Optional, 15 by default. |
 
-## Merchant Subscription Request Validation
+## Merchant Request Management
 
-Association agents with the `VALIDATE_MERCHANTS` permission can list and review merchant subscription requests.
+Only users with the `VALIDATE_MERCHANTS` permission can use these routes (JWT in the `Authorization: Bearer` header).
 
 ### List merchant requests
 
@@ -89,6 +97,7 @@ Association agents with the `VALIDATE_MERCHANTS` permission can list and review 
 
 **Responses:**
 - `200`: paginated list of merchant requests (sorted by creation date, oldest first)
+- `400`: bad request — invalid pagination parameters
 - `401`: unauthorized — no valid JWT
 - `403`: forbidden — missing `VALIDATE_MERCHANTS` permission
 
@@ -125,6 +134,27 @@ curl -H "Authorization: Bearer $TOKEN" \
 curl -H "Authorization: Bearer $TOKEN" \
   "http://localhost:8080/api/users/merchant-requests/550e8400-e29b-41d4-a716-446655440000"
 ```
+
+### Accept merchant request
+
+`POST /api/users/merchant-requests/{id}/accept`: accepts the request, the merchant account becomes `ACTIVE` and can log in.
+
+**Responses:**
+- `200`: updated request
+- `401` / `403`: no token / `VALIDATE_MERCHANTS` permission missing
+- `404`: unknown request (`MERCHANT_REQUEST_NOT_FOUND`)
+- `409`: request already decided (`MERCHANT_REQUEST_ALREADY_DECIDED`) or decided concurrently (`CONCURRENT_UPDATE`)
+
+### Reject merchant request
+
+`POST /api/users/merchant-requests/{id}/reject` with `{ "refusalReason": "..." }` (required, 1–255 characters): refuses the request, the account stays `PENDING` and the reason is shown to the merchant at login.
+
+**Responses:**
+- `200`: updated request
+- `400`: reason missing or too long (`VALIDATION_ERROR`)
+- `401` / `403`: no token / `VALIDATE_MERCHANTS` permission missing
+- `404`: unknown request (`MERCHANT_REQUEST_NOT_FOUND`)
+- `409`: request already decided (`MERCHANT_REQUEST_ALREADY_DECIDED`) or decided concurrently (`CONCURRENT_UPDATE`)
 
 ## First association account initialization
 
