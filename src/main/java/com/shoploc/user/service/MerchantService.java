@@ -2,9 +2,13 @@ package com.shoploc.user.service;
 
 import java.util.Locale;
 import java.util.Optional;
+import java.util.UUID;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import com.shoploc.user.dto.MerchantRequestSummary;
 import com.shoploc.user.dto.MerchantSignUpRequest;
 import com.shoploc.user.dto.MerchantSignUpResponse;
 import com.shoploc.user.entity.AppUser;
@@ -13,6 +17,7 @@ import com.shoploc.user.entity.MerchantRequestStatus;
 import com.shoploc.user.entity.UserRole;
 import com.shoploc.user.entity.UserStatus;
 import com.shoploc.user.exception.EmailAlreadyExistsException;
+import com.shoploc.user.exception.MerchantRequestNotFoundException;
 import com.shoploc.user.repository.AppUserRepository;
 import com.shoploc.user.repository.MerchantRequestRepository;
 
@@ -59,5 +64,18 @@ public class MerchantService {
 		MerchantRequest savedRequest = merchantRequestRepository.save(merchantRequest);
 
 		return new MerchantSignUpResponse(savedRequest.getId(), savedRequest.getStatus());
+	}
+
+	@Transactional(readOnly = true)
+	public Page<MerchantRequestSummary> listMerchantRequests(MerchantRequestStatus status, Pageable pageable) {
+		return merchantRequestRepository.findByStatusOrderByCreatedAtAsc(status, pageable)
+			.map(MerchantRequestSummary::from);
+	}
+
+	@Transactional(readOnly = true)
+	public MerchantRequestSummary getMerchantRequest(UUID id) {
+		return merchantRequestRepository.findById(id)
+			.map(MerchantRequestSummary::from)
+			.orElseThrow(() -> new MerchantRequestNotFoundException(id));
 	}
 }

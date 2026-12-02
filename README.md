@@ -82,22 +82,79 @@ Required environment variables (the service refuses to start without them):
 | `CITY` | City of this instance, written in every token and checked on each request. |
 | `JWT_EXPIRATION_MINUTES` | Optional, 15 by default. |
 
-## Merchant decision
+## Merchant Request Management
 
-Only users with the `VALIDATE_MERCHANTS` right can use these routes (JWT in the `Authorization: Bearer` header).
+Only users with the `VALIDATE_MERCHANTS` permission can use these routes (JWT in the `Authorization: Bearer` header).
 
-* `POST /api/users/merchant-requests/{id}/accept`: accepts the request, the merchant account becomes `ACTIVE` and can log in.
-* `POST /api/users/merchant-requests/{id}/reject` with `{ "refusalReason": "..." }` (required, 1 to 255 characters): refuses the request, the account stays `PENDING` and the reason is shown to the merchant at login.
+### List merchant requests
 
-Both routes fill `reviewedBy` (from the token) and `reviewedAt`, and update the request and the account in one transaction.
+`GET /api/users/merchant-requests?status=PENDING&page=0&size=20`
 
-| Status | Meaning |
-|---|---|
-| `200` | updated request |
-| `400` | reason missing or too long (`VALIDATION_ERROR`) |
-| `401` / `403` | no token / right `VALIDATE_MERCHANTS` missing |
-| `404` | unknown request (`MERCHANT_REQUEST_NOT_FOUND`) |
-| `409` | request already decided (`MERCHANT_REQUEST_ALREADY_DECIDED`) or decided at the same time by someone else (`CONCURRENT_UPDATE`) |
+**Query parameters:**
+- `status` (optional, default: `PENDING`): filter by status — `PENDING`, `ACCEPTED`, or `REFUSED`. Invalid values return 400.
+- `page` (optional, default: 0): page number (0-indexed). Negative values are clamped to 0; large values are capped to prevent overflow.
+- `size` (optional, default: 20): items per page. Values < 1 are clamped to 1, values > 50 are capped to 50.
+
+**Responses:**
+- `200`: paginated list of merchant requests (sorted by creation date, oldest first)
+- `400`: bad request — invalid `status` or non-numeric pagination parameters
+- `401`: unauthorized — no valid JWT
+- `403`: forbidden — missing `VALIDATE_MERCHANTS` permission
+
+**Response fields (per request):**
+- `id`: UUID of the subscription request
+- `firstName`, `lastName`: merchant's name
+- `storeName`: name of the store
+- `storeAddress`: store address
+- `status`: current status (`PENDING`, `ACCEPTED`, `REFUSED`)
+- `createdAt`: request creation timestamp
+- `reviewedAt`: review timestamp (null if not yet reviewed)
+- `refusalReason`: reason for refusal if status is `REFUSED` (null otherwise)
+
+No sensitive data (email, password hash) is ever exposed.
+
+**Example:**
+```bash
+curl -H "Authorization: Bearer $TOKEN" \
+  "http://localhost:8080/api/users/merchant-requests?status=PENDING&size=20"
+```
+
+### Get merchant request detail
+
+`GET /api/users/merchant-requests/{id}`
+
+**Responses:**
+- `200`: request details (same fields as list endpoint)
+- `401`: unauthorized — no valid JWT
+- `403`: forbidden — missing `VALIDATE_MERCHANTS` permission
+- `404`: request not found
+
+**Example:**
+```bash
+curl -H "Authorization: Bearer $TOKEN" \
+  "http://localhost:8080/api/users/merchant-requests/550e8400-e29b-41d4-a716-446655440000"
+```
+
+### Accept merchant request
+
+`POST /api/users/merchant-requests/{id}/accept`: accepts the request, the merchant account becomes `ACTIVE` and can log in.
+
+**Responses:**
+- `200`: updated request
+- `401` / `403`: no token / `VALIDATE_MERCHANTS` permission missing
+- `404`: unknown request (`MERCHANT_REQUEST_NOT_FOUND`)
+- `409`: request already decided (`MERCHANT_REQUEST_ALREADY_DECIDED`) or decided concurrently (`CONCURRENT_UPDATE`)
+
+### Reject merchant request
+
+`POST /api/users/merchant-requests/{id}/reject` with `{ "refusalReason": "..." }` (required, 1–255 characters): refuses the request, the account stays `PENDING` and the reason is shown to the merchant at login.
+
+**Responses:**
+- `200`: updated request
+- `400`: reason missing or too long (`VALIDATION_ERROR`)
+- `401` / `403`: no token / `VALIDATE_MERCHANTS` permission missing
+- `404`: unknown request (`MERCHANT_REQUEST_NOT_FOUND`)
+- `409`: request already decided (`MERCHANT_REQUEST_ALREADY_DECIDED`) or decided concurrently (`CONCURRENT_UPDATE`)
 
 ## First association account initialization
 
