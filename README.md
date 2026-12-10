@@ -174,6 +174,28 @@ export ASSOCIATION_ADMIN_PASSWORD="SecurePassphrase123!"
 
 The account is created once and never modified on subsequent startups. If the credentials are absent or the password is too short, no account is created and the service starts normally.
 
+## Demo data
+
+The Spring profile `demo` loads fictitious accounts for the city of the instance (`CITY`), through the
+repeatable Flyway migrations of `src/main/resources/db/demo/<city>/`. It is enabled only by
+`docker-compose.demo.yml` in `shoploc-infra`, never in production.
+
+| City | Accounts |
+|---|---|
+| `lille` | 1 customer, 3 merchants (one per demo store of `store-service`) |
+| `paris` | 1 customer, 1 merchant |
+
+- The emails end with `@shoploc.example`, and every account is `ACTIVE` with a verified email. The
+  accounts and their password are listed in `shoploc-infra/doc/RUN.md`.
+- The ids are fixed and shared with `store-service`: a merchant's id is the `ownerId` of their store.
+- Restarting, or replaying a changed file, never creates a duplicate (`ON CONFLICT DO NOTHING`).
+  Existing rows are not updated: reset with `docker compose down -v`.
+- A file only accepts its own city: loading the Lille data in another city stops the migration.
+
+```bash
+SPRING_PROFILES_ACTIVE=demo CITY=lille ./mvnw spring-boot:run
+```
+
 ## Branching and commits
 
 - `main`: release branch only.
