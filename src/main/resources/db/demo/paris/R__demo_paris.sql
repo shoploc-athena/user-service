@@ -1,5 +1,5 @@
 -- Demo accounts of Paris (profile "demo", GLOP-109): the minimal city, used to show that cities are isolated.
--- Fictitious people, no real personal data. Password: see shoploc-infra/doc/RUN.md.
+-- Fictitious people, no real personal data. Password: see shoploc-infra/doc/DEMO.md.
 -- The merchant owns the Paris store of store-service (same id).
 -- Idempotent: replaying this file never creates a duplicate (ON CONFLICT DO NOTHING).
 

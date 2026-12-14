@@ -1,5 +1,5 @@
 -- Demo accounts of Lille (profile "demo", GLOP-109). Fictitious people, no real personal data.
--- Password of every account: see shoploc-infra/doc/RUN.md (BCrypt hash below, never a production password).
+-- Password of every account: see shoploc-infra/doc/DEMO.md (BCrypt hash below, never a production password).
 -- The ids are fixed and shared with store-service: each merchant owns the store with the same number.
 -- Idempotent: replaying this file never creates a duplicate (ON CONFLICT DO NOTHING).
 

@@ -186,14 +186,17 @@ repeatable Flyway migrations of `src/main/resources/db/demo/<city>/`. It is enab
 | `paris` | 1 customer, 1 merchant |
 
 - The emails end with `@shoploc.example`, and every account is `ACTIVE` with a verified email. The
-  accounts and their password are listed in `shoploc-infra/doc/RUN.md`.
+  accounts and their password are listed in `shoploc-infra/doc/DEMO.md`.
 - The ids are fixed and shared with `store-service`: a merchant's id is the `ownerId` of their store.
 - Restarting, or replaying a changed file, never creates a duplicate (`ON CONFLICT DO NOTHING`).
   Existing rows are not updated: reset with `docker compose down -v`.
 - A file only accepts its own city: loading the Lille data in another city stops the migration.
 
+To run it without Docker, start the service as in [Run locally](#run-locally), with the usual
+database and the variables described above (`JWT_SECRET`, `CITY`), and add the profile:
+
 ```bash
-SPRING_PROFILES_ACTIVE=demo CITY=lille ./mvnw spring-boot:run
+SPRING_PROFILES_ACTIVE=demo CITY=lille JWT_SECRET=<at-least-32-bytes> ./mvnw spring-boot:run
 ```
 
 ## Branching and commits
