@@ -54,7 +54,8 @@ class AuthServiceTest {
 
     @BeforeEach
     void setUp() {
-        JwtService jwtService = new JwtService(securityConfig.jwtEncoder(properties), properties);
+        JwtService jwtService = new JwtService(securityConfig.jwtEncoder(properties),
+                properties.city(), properties.jwt().expirationMinutes());
         authService = new AuthService(appUserRepository, userPermissionRepository,
                 merchantRequestRepository, passwordEncoder, jwtService);
     }
