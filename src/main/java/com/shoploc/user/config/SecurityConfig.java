@@ -26,8 +26,10 @@ import org.springframework.security.oauth2.jwt.JwtValidators;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
+import org.springframework.security.oauth2.server.resource.web.authentication.BearerTokenAuthenticationFilter;
 import org.springframework.security.web.SecurityFilterChain;
 import com.nimbusds.jose.jwk.source.ImmutableSecret;
+import com.shoploc.user.security.PasswordChangeRequiredFilter;
 
 @Configuration
 @EnableConfigurationProperties(ShoplocProperties.class)
@@ -71,7 +73,9 @@ public class SecurityConfig {
 						.requestMatchers("/api/users/merchant-requests/**").hasAuthority("PERM_VALIDATE_MERCHANTS")
 						.anyRequest().authenticated())
 				.oauth2ResourceServer(oauth2 -> oauth2
-						.jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter())));
+						.jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter())))
+				// Once the token is read: a restricted token (pwd_change_required) only allows the password change.
+				.addFilterAfter(new PasswordChangeRequiredFilter(), BearerTokenAuthenticationFilter.class);
 		return http.build();
 	}
 

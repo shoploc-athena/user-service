@@ -68,6 +68,8 @@ public class AssociationInitializationService {
 		associationAdmin.setRole(UserRole.ASSOCIATION);
 		associationAdmin.setStatus(UserStatus.ACTIVE);
 		associationAdmin.setEmailVerified(true);
+		// The password comes from .env, chosen by the operator: the owner must replace it at first login.
+		associationAdmin.setPasswordChangeRequired(true);
 
 		AppUser savedUser = appUserRepository.saveAndFlush(associationAdmin);
 		logger.info("Association account created with ID: {}", savedUser.getId());

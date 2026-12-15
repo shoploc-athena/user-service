@@ -39,7 +39,7 @@ class AuthControllerTest {
 
     @Test
     void loginIsPublicAndReturnsTheToken() throws Exception {
-        when(authService.login(any())).thenReturn(new LoginResponse("the-token", "Bearer", 900));
+        when(authService.login(any())).thenReturn(new LoginResponse("the-token", "Bearer", 900, false));
 
         mockMvc.perform(post("/api/users/auth/login").contentType(MediaType.APPLICATION_JSON).content(BODY))
                 .andExpect(status().isOk())
