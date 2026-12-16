@@ -104,6 +104,7 @@ A password chosen by someone else only works for the first login. This applies t
 created at startup (its password comes from `ASSOCIATION_ADMIN_PASSWORD`) and, later, to the agents created by an
 administrator. Customers and merchants choose their own password, so they are not concerned. The rule is stored in
 the column `app_user.password_change_required` (migration `V3`).
+Association accounts created before this migration must change their password too.
 
 1. Login answers `200` with `passwordChangeRequired: true`. The token (still valid 15 minutes) carries
    `pwd_change_required: true`.
