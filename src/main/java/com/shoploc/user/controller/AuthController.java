@@ -20,7 +20,9 @@ public class AuthController {
         this.authService = authService;
     }
 
-    @Operation(summary = "Log in and get a JWT (200), wrong credentials (401), pending or disabled account (403)")
+    @Operation(summary = "Log in and get a JWT (200), wrong credentials (401), pending or disabled account (403)",
+            description = "When passwordChangeRequired is true, the token only allows POST /api/users/me/password; "
+                    + "any other call gets 403 PASSWORD_CHANGE_REQUIRED.")
     @PostMapping("/login")
     public LoginResponse login(@Valid @RequestBody LoginRequest request) {
         return authService.login(request);
