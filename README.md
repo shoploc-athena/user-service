@@ -232,6 +232,31 @@ and the service starts normally.
 [Password change required at first login](#password-change-required-at-first-login)). After that, changing the
 variable has no effect on the account.
 
+## Demo data
+
+The Spring profile `demo` loads fictitious accounts for the city of the instance (`CITY`), through the
+repeatable Flyway migrations of `src/main/resources/db/demo/<city>/`. It is enabled only by
+`docker-compose.demo.yml` in `shoploc-infra`, never in production.
+
+| City | Accounts |
+|---|---|
+| `lille` | 1 customer, 3 merchants (one per demo store of `store-service`) |
+| `paris` | 1 customer, 1 merchant |
+
+- The emails end with `@shoploc.example`, and every account is `ACTIVE` with a verified email. The
+  accounts and their password are listed in `shoploc-infra/doc/DEMO.md`.
+- The ids are fixed and shared with `store-service`: a merchant's id is the `ownerId` of their store.
+- Restarting, or replaying a changed file, never creates a duplicate (`ON CONFLICT DO NOTHING`).
+  Existing rows are not updated: reset with `docker compose down -v`.
+- A file only accepts its own city: loading the Lille data in another city stops the migration.
+
+To run it without Docker, start the service as in [Run locally](#run-locally), with the usual
+database and the variables described above (`JWT_SECRET`, `CITY`), and add the profile:
+
+```bash
+SPRING_PROFILES_ACTIVE=demo CITY=lille JWT_SECRET=<at-least-32-bytes> ./mvnw spring-boot:run
+```
+
 ## Branching and commits
 
 - `main`: release branch only.
