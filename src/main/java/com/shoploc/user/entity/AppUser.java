@@ -27,6 +27,9 @@ public class AppUser {
     private Boolean emailVerified = false;
     @Column(length = 15)
     private String licensePlate;
+    /** True when the password was chosen by someone else: the user must change it before anything else. */
+    @Column(nullable = false)
+    private Boolean passwordChangeRequired = false;
     @Column(nullable = false, updatable = false)
     private OffsetDateTime createdAt;
     @Column(nullable = false)
@@ -60,6 +63,8 @@ public class AppUser {
     public void setEmailVerified(Boolean emailVerified) { this.emailVerified = emailVerified; }
     public String getLicensePlate() { return licensePlate; }
     public void setLicensePlate(String licensePlate) { this.licensePlate = licensePlate; }
+    public Boolean getPasswordChangeRequired() { return passwordChangeRequired; }
+    public void setPasswordChangeRequired(Boolean passwordChangeRequired) { this.passwordChangeRequired = passwordChangeRequired; }
     public OffsetDateTime getCreatedAt() { return createdAt; }
     public void setCreatedAt(OffsetDateTime createdAt) { this.createdAt = createdAt; }
     public OffsetDateTime getUpdatedAt() { return updatedAt; }

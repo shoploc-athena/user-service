@@ -4,7 +4,7 @@ Accounts, authentication and loyalty service of the ShopLoc platform.
 
 ## Status
 
-Registration, login (JWT) and merchant decision are implemented. Other features will be added in later iterations.
+Registration, login (JWT), password change at first login and merchant decision are implemented. Other features will be added in later iterations.
 
 ## Tech stack
 
@@ -89,12 +89,42 @@ The email is trimmed and lowercased on both registration and login for consisten
 
 `POST /api/users/auth/login` with `{ "email": "...", "password": "..." }`.
 
-* `200`: `{ accessToken, tokenType: "Bearer", expiresIn }` (`expiresIn` in seconds)
+* `200`: `{ accessToken, tokenType: "Bearer", expiresIn, passwordChangeRequired }` (`expiresIn` in seconds)
 * `401`: wrong email or password (same answer in both cases)
 * `403`: account not allowed to log in, with `code` = `ACCOUNT_PENDING` (for a merchant: also
   `merchantRequestStatus` and `refusalReason`) or `ACCOUNT_DISABLED`
 
 The token is signed with HS256 and carries `sub`, `city`, `role`, `permissions`, `iat`, `exp`.
+When the password must be changed, it also carries `pwd_change_required: true` (see below); a normal token
+does not carry this claim at all.
+
+## Password change required at first login
+
+A password chosen by someone else only works for the first login. This applies to the association account
+created at startup (its password comes from `ASSOCIATION_ADMIN_PASSWORD`) and, later, to the agents created by an
+administrator. Customers and merchants choose their own password, so they are not concerned. The rule is stored in
+the column `app_user.password_change_required` (migration `V3`).
+Association accounts created before this migration must change their password too.
+
+1. Login answers `200` with `passwordChangeRequired: true`. The token (still valid 15 minutes) carries
+   `pwd_change_required: true`.
+2. With this token, every call except `POST /api/users/me/password` gets `403` (`application/problem+json`,
+   `code` = `PASSWORD_CHANGE_REQUIRED`). The other services must apply the same rule in their own JWT filter.
+3. The user changes the password; the answer contains a new, normal token, so they do not need to log in again.
+
+### Change my password
+
+`POST /api/users/me/password` (Bearer token) with `{ "currentPassword": "...", "newPassword": "..." }`.
+
+- `newPassword`: 12 to 72 characters (72 bytes max in UTF-8), same rule as sign-up, and different from the current one.
+
+**Responses:**
+- `200`: `{ accessToken, tokenType, expiresIn, passwordChangeRequired: false }`. The flag is set back to `false`.
+- `400`: `VALIDATION_ERROR` (new password too short or too long), `INVALID_CURRENT_PASSWORD`, or `PASSWORD_UNCHANGED`
+- `401`: no valid token
+- `403`: `ACCOUNT_DISABLED` / `ACCOUNT_PENDING`
+
+The password is hashed with BCrypt and never written in the logs or in the responses.
 
 Required environment variables (the service refuses to start without them):
 
@@ -194,7 +224,13 @@ export ASSOCIATION_ADMIN_PASSWORD="SecurePassphrase123!"
 ./mvnw spring-boot:run
 ```
 
-The account is created once and never modified on subsequent startups. If the credentials are absent or the password is too short, no account is created and the service starts normally.
+The account is created once and never modified on subsequent startups: a restart does not reset its password nor its
+`password_change_required` flag. If the credentials are absent or the password is too short, no account is created
+and the service starts normally.
+
+`ASSOCIATION_ADMIN_PASSWORD` is only valid for the first login: the account must change it right away (see
+[Password change required at first login](#password-change-required-at-first-login)). After that, changing the
+variable has no effect on the account.
 
 ## Demo data
 

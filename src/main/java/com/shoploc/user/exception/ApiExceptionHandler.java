@@ -34,6 +34,11 @@ public class ApiExceptionHandler {
         return problem;
     }
 
+    @ExceptionHandler(PasswordChangeException.class)
+    public ProblemDetail handlePasswordChange(PasswordChangeException e) {
+        return problem(HttpStatus.BAD_REQUEST, e.getMessage(), e.getCode());
+    }
+
     @ExceptionHandler(EmailAlreadyExistsException.class)
     public ProblemDetail handleEmailAlreadyExists(EmailAlreadyExistsException e) {
         return problem(HttpStatus.CONFLICT, e.getMessage(), EMAIL_ALREADY_EXISTS);

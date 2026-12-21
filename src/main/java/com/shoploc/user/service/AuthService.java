@@ -2,9 +2,11 @@ package com.shoploc.user.service;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import com.shoploc.user.dto.ChangePasswordRequest;
 import com.shoploc.user.dto.LoginRequest;
 import com.shoploc.user.dto.LoginResponse;
 import com.shoploc.user.entity.AppUser;
@@ -13,6 +15,7 @@ import com.shoploc.user.entity.UserRole;
 import com.shoploc.user.entity.UserStatus;
 import com.shoploc.user.exception.AccountNotActiveException;
 import com.shoploc.user.exception.InvalidCredentialsException;
+import com.shoploc.user.exception.PasswordChangeException;
 import com.shoploc.user.repository.AppUserRepository;
 import com.shoploc.user.repository.MerchantRequestRepository;
 import com.shoploc.user.repository.UserPermissionRepository;
@@ -57,12 +60,38 @@ public class AuthService {
 
         AppUser user = found.get();
         checkAccountCanLogin(user);
+        return jwtService.createToken(user, permissionsOf(user));
+    }
 
-        List<String> permissions = userPermissionRepository.findByUser_Id(user.getId()).stream()
+    /**
+     * Changes the password of the logged-in user (id from the "sub" claim) and returns a new token.
+     * After success the flag passwordChangeRequired is false, so the new token gives normal access.
+     */
+    @Transactional
+    public LoginResponse changePassword(UUID userId, ChangePasswordRequest request) {
+        // Token valid but account deleted: same answer as wrong credentials.
+        AppUser user = appUserRepository.findById(userId).orElseThrow(InvalidCredentialsException::new);
+        checkAccountCanLogin(user);
+
+        if (!passwordEncoder.matches(request.currentPassword(), user.getPasswordHash())) {
+            throw new PasswordChangeException("INVALID_CURRENT_PASSWORD", "The current password is incorrect");
+        }
+        // Compared with the stored hash: the old password itself is never kept in clear.
+        if (passwordEncoder.matches(request.newPassword(), user.getPasswordHash())) {
+            throw new PasswordChangeException("PASSWORD_UNCHANGED", "The new password must be different from the current one");
+        }
+
+        user.setPasswordHash(passwordEncoder.encode(request.newPassword()));
+        user.setPasswordChangeRequired(false);
+        // Flush now: updated_at and version are written, and a concurrent change fails here (optimistic lock).
+        AppUser saved = appUserRepository.saveAndFlush(user);
+        return jwtService.createToken(saved, permissionsOf(saved));
+    }
+
+    private List<String> permissionsOf(AppUser user) {
+        return userPermissionRepository.findByUser_Id(user.getId()).stream()
                 .map(permission -> permission.getPermission().name())
                 .toList();
-
-        return jwtService.createToken(user, permissions);
     }
 
     private void checkAccountCanLogin(AppUser user) {
